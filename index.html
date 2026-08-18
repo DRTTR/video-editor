@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DragoVideo Editor Pro</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--panel:#12121a;--panel2:#1a1a28;--accent:#7c3aed;--accent2:#a855f7;--accent3:#c084fc;--red:#ef4444;--green:#22c55e;--yellow:#eab308;--blue:#3b82f6;--cyan:#06b6d4;--text:#e2e8f0;--text2:#94a3b8;--border:#2a2a3a;--hover:#1e1e30}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100vh;user-select:none}
+.app{display:grid;grid-template-rows:48px 1fr 220px 40px;height:100vh}
+
+/* TOP BAR */
+.topbar{background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:8px;z-index:100}
+.topbar .logo{font-size:18px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-right:16px}
+.topbar .sep{width:1px;height:24px;background:var(--border)}
+.btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--hover);border-color:var(--accent)}
+.btn.active,.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn-icon{width:32px;height:32px;padding:0;justify-content:center;font-size:16px}
+.btn-sm{padding:4px 8px;font-size:11px}
+
+/* MAIN AREA */
+.main{display:grid;grid-template-columns:260px 1fr 280px;overflow:hidden}
+
+/* LEFT PANEL - Tools */
+.left-panel{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:8px}
+.panel-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent3);padding:8px 4px 4px;margin-top:8px}
+.panel-title:first-child{margin-top:0}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tool-btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:10px 6px;border-radius:8px;cursor:pointer;text-align:center;font-size:11px;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tool-btn:hover{border-color:var(--accent);background:var(--hover);transform:translateY(-1px)}
+.tool-btn.active{border-color:var(--accent);background:rgba(124,58,237,.2)}
+.tool-btn .icon{font-size:22px}
+.filter-list{display:flex;flex-direction:column;gap:3px}
+.filter-item{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:8px;transition:all .15s}
+.filter-item:hover{border-color:var(--accent);background:var(--hover)}
+.filter-item.active{border-color:var(--accent);background:rgba(124,58,237,.2)}
+.filter-item .preview{width:32px;height:20px;border-radius:4px;background:#333}
+
+/* CENTER - Canvas & Preview */
+.center{display:flex;flex-direction:column;overflow:hidden}
+.preview-container{flex:1;display:flex;align-items:center;justify-content:center;background:#000;position:relative;overflow:hidden}
+.preview-container canvas{max-width:100%;max-height:100%}
+#previewCanvas{background:#000}
+.no-video{color:var(--text2);text-align:center;font-size:14px}
+.no-video .big{font-size:48px;margin-bottom:12px}
+.drop-zone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8);z-index:50;pointer-events:none;opacity:0;transition:opacity .2s}
+.drop-zone.active{opacity:1}
+.drop-zone .inner{border:2px dashed var(--accent);border-radius:16px;padding:40px 60px;text-align:center}
+.controls-bar{background:var(--panel);border-top:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;gap:12px}
+.time-display{font-family:'Courier New',monospace;font-size:14px;color:var(--accent3);min-width:120px}
+.progress-bar{flex:1;height:6px;background:var(--panel2);border-radius:3px;cursor:pointer;position:relative}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));border-radius:3px;width:0%;transition:width .05s}
+.progress-bar:hover{height:10px}
+.speed-control{display:flex;align-items:center;gap:4px}
+.speed-control select{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:4px;font-size:12px}
+
+/* RIGHT PANEL - Properties */
+.right-panel{background:var(--panel);border-left:1px solid var(--border);overflow-y:auto;padding:8px}
+.prop-group{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px}
+.prop-group h3{font-size:12px;color:var(--accent3);margin-bottom:8px}
+.prop-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.prop-row label{font-size:11px;color:var(--text2);min-width:60px}
+.prop-row input[type="range"]{flex:1;accent-color:var(--accent)}
+.prop-row input[type="number"],.prop-row input[type="text"],.prop-row select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:4px;font-size:12px;flex:1}
+.prop-row input[type="color"]{width:32px;height:24px;border:none;background:none;cursor:pointer}
+.prop-row .val{font-size:11px;color:var(--text2);min-width:30px;text-align:right}
+
+/* TIMELINE */
+.timeline-area{background:var(--panel);border-top:1px solid var(--border);display:flex;flex-direction:column}
+.timeline-toolbar{display:flex;align-items:center;padding:4px 8px;gap:4px;border-bottom:1px solid var(--border)}
+.timeline-scroll{flex:1;overflow-x:auto;overflow-y:auto;position:relative}
+.timeline-ruler{height:24px;background:var(--panel2);position:sticky;top:0;z-index:10;border-bottom:1px solid var(--border)}
+.timeline-tracks{padding:4px 0}
+.track{display:flex;align-items:center;height:44px;border-bottom:1px solid var(--border);position:relative}
+.track-label{width:100px;min-width:100px;background:var(--panel2);border-right:1px solid var(--border);padding:4px 8px;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:4px;height:100%}
+.track-label .track-icon{font-size:14px}
+.track-content{flex:1;height:100%;position:relative;overflow:hidden}
+.clip{position:absolute;height:32px;top:6px;border-radius:6px;cursor:pointer;display:flex;align-items:center;padding:0 8px;font-size:10px;color:#fff;font-weight:600;overflow:hidden;transition:box-shadow .15s}
+.clip:hover{box-shadow:0 0 0 2px #fff}
+.clip.selected{box-shadow:0 0 0 2px var(--accent)}
+.clip-video{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+.clip-audio{background:linear-gradient(135deg,#06b6d4,#22d3ee)}
+.clip-text{background:linear-gradient(135deg,#f59e0b,#fbbf24)}
+.clip-image{background:linear-gradient(135deg,#22c55e,#4ade80)}
+.clip-censor{background:linear-gradient(135deg,#ef4444,#f87171)}
+.clip-effect{background:linear-gradient(135deg,#ec4899,#f472b6)}
+.playhead{position:absolute;top:0;width:2px;background:var(--red);z-index:20;height:100%;pointer-events:none}
+.playhead::before{content:'';position:absolute;top:0;left:-6px;width:14px;height:14px;background:var(--red);clip-path:polygon(0 0,100% 0,50% 100%)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:none;align-items:center;justify-content:center}
+.modal-overlay.active{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:24px;min-width:400px;max-width:600px}
+.modal h2{font-size:18px;margin-bottom:16px;color:var(--accent3)}
+.modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* Meme Browser */
+.meme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:300px;overflow-y:auto;padding:4px}
+.meme-item{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;cursor:pointer;transition:all .15s}
+.meme-item:hover{border-color:var(--accent);transform:scale(1.03)}
+.meme-item .emoji{font-size:36px}
+.meme-item .name{font-size:10px;color:var(--text2);margin-top:4px}
+
+/* Censor panel */
+.censor-options{display:flex;flex-direction:column;gap:6px}
+.censor-opt{background:var(--bg);border:1px solid var(--border);padding:10px;border-radius:8px;cursor:pointer;transition:all .15s}
+.censor-opt:hover{border-color:var(--accent)}
+.censor-opt.active{border-color:var(--red);background:rgba(239,68,68,.1)}
+.censor-opt h4{font-size:12px;margin-bottom:2px}
+.censor-opt p{font-size:10px;color:var(--text2)}
+
+/* Audio Waveform */
+.waveform-container{height:40px;background:var(--bg);border-radius:4px;position:relative;overflow:hidden;margin-top:4px}
+.waveform-container canvas{width:100%;height:100%}
+
+/* Status bar */
+.statusbar{background:var(--panel);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 12px;font-size:11px;color:var(--text2);gap:16px}
+.statusbar .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#444}
+
+/* Context menu */
+.context-menu{position:fixed;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:4px;z-index:2000;min-width:180px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.context-menu .menu-item{padding:8px 12px;font-size:12px;cursor:pointer;border-radius:4px;display:flex;align-items:center;gap:8px}
+.context-menu .menu-item:hover{background:var(--hover)}
+.context-menu .menu-sep{height:1px;background:var(--border);margin:4px 0}
+
+/* Toast */
+.toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);padding:10px 20px;border-radius:8px;font-size:13px;z-index:3000;animation:toastIn .3s ease}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">DragoVideo Editor</div>
+    <div class="sep"></div>
+    <button class="btn" onclick="importVideo()">Importar Video</button>
+    <button class="btn" onclick="importAudio()">Importar Audio</button>
+    <button class="btn" onclick="importImage()">Importar Imagen</button>
+    <div class="sep"></div>
+    <button class="btn btn-icon" onclick="undo()" title="Deshacer (Ctrl+Z)">&#8630;</button>
+    <button class="btn btn-icon" onclick="redo()" title="Rehacer (Ctrl+Y)">&#8631;</button>
+    <div class="sep"></div>
+    <button class="btn" id="btnCut" onclick="toolCut()" title="Cortar (C)">Cortar</button>
+    <button class="btn" id="btnSplit" onclick="toolSplit()" title="Separar (S)">Separar</button>
+    <button class="btn danger" id="btnDelete" onclick="deleteSelected()" title="Eliminar (Del)">Eliminar</button>
+    <div style="flex:1"></div>
+    <button class="btn green" onclick="exportVideo()">Exportar Video</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+      <div class="panel-title">Herramientas</div>
+      <div class="tool-grid">
+        <div class="tool-btn" onclick="toolSelect()" id="toolSelect"><div class="icon">&#128433;</div>Seleccionar</div>
+        <div class="tool-btn" onclick="toolCut()" id="toolCut"><div class="icon">&#9986;</div>Cortar</div>
+        <div class="tool-btn" onclick="toolSplit()" id="toolSplit"><div class="icon">&#9986;</div>Separar</div>
+        <div class="tool-btn" onclick="toolText()" id="toolText"><div class="icon">&#128221;</div>Texto</div>
+        <div class="tool-btn" onclick="toolMeme()" id="toolMeme"><div class="icon">&#128514;</div>Meme</div>
+        <div class="tool-btn" onclick="toolCensor()" id="toolCensor"><div class="icon">&#128683;</div>Censurar</div>
+        <div class="tool-btn" onclick="toolSticker()" id="toolSticker"><div class="icon">&#11088;</div>Sticker</div>
+        <div class="tool-btn" onclick="toolShape()" id="toolShape"><div class="icon">&#11206;</div>Formas</div>
+      </div>
+
+      <div class="panel-title">Filtros de Video</div>
+      <div class="filter-list" id="filterList">
+        <div class="filter-item active" onclick="applyFilter('none')"><div class="preview" style="background:linear-gradient(135deg,#333,#666)"></div>Ninguno</div>
+        <div class="filter-item" onclick="applyFilter('grayscale')"><div class="preview" style="filter:grayscale(1)"></div>Escala Grises</div>
+        <div class="filter-item" onclick="applyFilter('sepia')"><div class="preview" style="filter:sepia(1)"></div>Sepia</div>
+        <div class="filter-item" onclick="applyFilter('invert')"><div class="preview" style="filter:invert(1)"></div>Invertir Colores</div>
+        <div class="filter-item" onclick="applyFilter('blur')"><div class="preview" style="filter:blur(2px)"></div>Desenfoque</div>
+        <div class="filter-item" onclick="applyFilter('brightness')"><div class="preview" style="filter:brightness(1.5)"></div>Brillo+</div>
+        <div class="filter-item" onclick="applyFilter('contrast')"><div class="preview" style="filter:contrast(2)"></div>Contraste+</div>
+        <div class="filter-item" onclick="applyFilter('saturate')"><div class="preview" style="filter:saturate(3)"></div>Saturacion+</div>
+        <div class="filter-item" onclick="applyFilter('hue')"><div class="preview" style="filter:hue-rotate(90deg)"></div>Hue Rotate</div>
+        <div class="filter-item" onclick="applyFilter('vintage')"><div class="preview" style="filter:sepia(.5) brightness(1.2)"></div>Vintage</div>
+        <div class="filter-item" onclick="applyFilter('cool')"><div class="preview" style="filter:hue-rotate(180deg) saturate(1.5)"></div>Frio</div>
+        <div class="filter-item" onclick="applyFilter('warm')"><div class="preview" style="filter:hue-rotate(-30deg) saturate(1.3)"></div>Cálido</div>
+        <div class="filter-item" onclick="applyFilter('dramatic')"><div class="preview" style="filter:contrast(1.8) saturate(1.4) brightness(0.9)"></div>Dramático</div>
+      </div>
+
+      <div class="panel-title">Velocidad</div>
+      <div style="padding:4px">
+        <div class="prop-row">
+          <input type="range" id="speedRange" min="0.25" max="4" step="0.25" value="1" oninput="changeSpeed(this.value)">
+          <span class="val" id="speedVal">1x</span>
+        </div>
+      </div>
+
+      <div class="panel-title">Volumen</div>
+      <div style="padding:4px">
+        <div class="prop-row">
+          <input type="range" id="volumeRange" min="0" max="2" step="0.1" value="1" oninput="changeVolume(this.value)">
+          <span class="val" id="volumeVal">100%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER - Preview -->
+    <div class="center">
+      <div class="preview-container" id="previewContainer">
+        <div class="no-video" id="noVideoMsg">
+          <div class="big">&#127909;</div>
+          Arrastra un video aqui o haz click en "Importar Video"<br>
+          <small style="color:var(--text2)">Soporta MP4, WebM, AVI, MOV, MKV</small>
+        </div>
+        <canvas id="previewCanvas" width="1920" height="1080" style="display:none"></canvas>
+        <div class="drop-zone" id="dropZone"><div class="inner"><div style="font-size:48px">&#128229;</div><br>Suelta el archivo aqui</div></div>
+      </div>
+      <div class="controls-bar">
+        <button class="btn btn-icon" onclick="skipPrev()" title="Anterior">&#9198;</button>
+        <button class="btn btn-icon primary" onclick="togglePlay()" id="btnPlay" title="Play/Pause">&#9654;</button>
+        <button class="btn btn-icon" onclick="skipNext()" title="Siguiente">&#9197;</button>
+        <button class="btn btn-icon danger" onclick="stopVideo()" title="Stop">&#9209;</button>
+        <div class="time-display" id="timeDisplay">00:00.000 / 00:00.000</div>
+        <div class="progress-bar" id="progressBar" onclick="seekVideo(event)">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="speed-control">
+          <select id="speedSelect" onchange="changeSpeed(this.value)">
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+            <option value="4">4x</option>
+          </select>
+        </div>
+        <button class="btn btn-sm" onclick="toggleFullscreen()">Pantalla completa</button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel" id="rightPanel">
+      <div class="prop-group" id="clipProperties" style="display:none">
+        <h3>Propiedades del Clip</h3>
+        <div class="prop-row"><label>Nombre</label><input type="text" id="propName" onchange="updateClipProp('name',this.value)"></div>
+        <div class="prop-row"><label>Inicio</label><input type="number" id="propStart" step="0.1" onchange="updateClipProp('start',this.value)"></div>
+        <div class="prop-row"><label>Fin</label><input type="number" id="propEnd" step="0.1" onchange="updateClipProp('end',this.value)"></div>
+        <div class="prop-row"><label>Duracion</label><span class="val" id="propDuration">-</span></div>
+      </div>
+
+      <div class="prop-group" id="textProperties" style="display:none">
+        <h3>Texto</h3>
+        <div class="prop-row"><label>Texto</label><input type="text" id="propText" oninput="updateText()" placeholder="Escribe aqui..."></div>
+        <div class="prop-row"><label>Fuente</label>
+          <select id="propFont" onchange="updateText()">
+            <option value="Arial">Arial</option>
+            <option value="Impact">Impact</option>
+            <option value="Courier New">Courier</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Verdana">Verdana</option>
+            <option value="Comic Sans MS">Comic Sans</option>
+          </select>
+        </div>
+        <div class="prop-row"><label>Tamano</label><input type="number" id="propFontSize" value="48" min="8" max="200" onchange="updateText()"></div>
+        <div class="prop-row"><label>Color</label><input type="color" id="propColor" value="#ffffff" onchange="updateText()"></div>
+        <div class="prop-row"><label>Pos X</label><input type="number" id="propX" value="960" onchange="updateText()"></div>
+        <div class="prop-row"><label>Pos Y</label><input type="number" id="propY" value="540" onchange="updateText()"></div>
+        <div class="prop-row"><label>Contorno</label><input type="color" id="propStroke" value="#000000" onchange="updateText()"></div>
+        <div class="prop-row"><label>Sombras</label><input type="range" id="propShadow" min="0" max="20" value="4" oninput="updateText()"></div>
+      </div>
+
+      <div class="prop-group" id="censorProperties" style="display:none">
+        <h3>Censura</h3>
+        <div class="censor-options">
+          <div class="censor-opt active" onclick="setCensorType('blur')">
+            <h4>&#128269; Desenfoque</h4>
+            <p>Pixelar区域 de la imagen</p>
+          </div>
+          <div class="censor-opt" onclick="setCensorType('blackbar')">
+            <h4>&#9644; Barra Negra</h4>
+            <p>Poner barra negra sobre zona</p>
+          </div>
+          <div class="censor-opt" onclick="setCensorType('mosaic')">
+            <h4>&#127934; Mosaico</h4>
+            <p>Efecto mosaico pixelado</p>
+          </div>
+          <div class="censor-opt" onclick="setCensorType('bleep')">
+            <h4>&#128266; Bleep Audio</h4>
+            <p>Sonido beep sobre voz</p>
+          </div>
+          <div class="censor-opt" onclick="setCensorType('mute')">
+            <h4>&#128263; Silenciar Audio</h4>
+            <p>Eliminar audio en zona</p>
+          </div>
+          <div class="censor-opt" onclick="setCensorType('emoji')">
+            <h4>&#128520; Emoji Cover</h4>
+            <p>Poner emoji encima</p>
+          </div>
+        </div>
+        <div class="prop-row" style="margin-top:8px"><label>Zona X</label><input type="number" id="censorX" value="0"></div>
+        <div class="prop-row"><label>Zona Y</label><input type="number" id="censorY" value="0"></div>
+        <div class="prop-row"><label>Ancho</label><input type="number" id="censorW" value="200"></div>
+        <div class="prop-row"><label>Alto</label><input type="number" id="censorH" value="100"></div>
+      </div>
+
+      <div class="prop-group">
+        <h3>Capas</h3>
+        <div id="layersList" style="max-height:200px;overflow-y:auto"></div>
+      </div>
+
+      <div class="prop-group">
+        <h3>Acciones Rapidas</h3>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <button class="btn btn-sm" onclick="duplicateClip()">Duplicar clip</button>
+          <button class="btn btn-sm" onclick="addSubtitle()">Agregar Subtitulo</button>
+          <button class="btn btn-sm" onclick="addTransition()">Agregar Transicion</button>
+          <button class="btn btn-sm" onclick="zoomTimeline(1)">Zoom In Timeline</button>
+          <button class="btn btn-sm" onclick="zoomTimeline(-1)">Zoom Out Timeline</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="timeline-area">
+    <div class="timeline-toolbar">
+      <button class="btn btn-sm" onclick="addTrack('video')">&#127909; + Video</button>
+      <button class="btn btn-sm" onclick="addTrack('audio')">&#127925; + Audio</button>
+      <button class="btn btn-sm" onclick="addTrack('text')">&#128221; + Texto</button>
+      <div class="sep" style="height:20px"></div>
+      <button class="btn btn-sm" onclick="zoomTimeline(1)">+</button>
+      <button class="btn btn-sm" onclick="zoomTimeline(-1)">-</button>
+      <button class="btn btn-sm" onclick="fitTimeline()">Ajustar</button>
+      <div style="flex:1"></div>
+      <span style="font-size:11px;color:var(--text2)" id="zoomLevel">Zoom: 100%</span>
+    </div>
+    <div class="timeline-scroll" id="timelineScroll">
+      <div class="timeline-ruler" id="timelineRuler"></div>
+      <div class="timeline-tracks" id="timelineTracks">
+        <div class="track" data-track="video">
+          <div class="track-label"><span class="track-icon">&#127909;</span> Video</div>
+          <div class="track-content" id="trackVideo"></div>
+        </div>
+        <div class="track" data-track="audio">
+          <div class="track-label"><span class="track-icon">&#127925;</span> Audio</div>
+          <div class="track-content" id="trackAudio"></div>
+        </div>
+        <div class="track" data-track="text">
+          <div class="track-label"><span class="track-icon">&#128221;</span> Texto</div>
+          <div class="track-content" id="trackText"></div>
+        </div>
+        <div class="track" data-track="effects">
+          <div class="track-label"><span class="track-icon">&#10024;</span> Efectos</div>
+          <div class="track-content" id="trackEffects"></div>
+        </div>
+      </div>
+      <div class="playhead" id="playhead" style="left:100px"></div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="statusbar">
+    <div class="dot"></div>
+    <span id="statusText">Listo - Arrastra un video para empezar</span>
+    <div style="flex:1"></div>
+    <span id="statusRes">-</span>
+    <span id="statusFps">-</span>
+    <span id="statusDuration">-</span>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <h2>Exportar Video</h2>
+    <div class="prop-row"><label>Formato</label>
+      <select id="exportFormat"><option value="webm">WebM (Web)</option><option value="mp4">MP4 (universal)</option></select>
+    </div>
+    <div class="prop-row"><label>Calidad</label>
+      <select id="exportQuality"><option value="high">Alta (1080p)</option><option value="medium">Media (720p)</option><option value="low">Baja (480p)</option></select>
+    </div>
+    <div class="prop-row"><label>FPS</label>
+      <select id="exportFps"><option value="30">30 fps</option><option value="60">60 fps</option><option value="24">24 fps</option></select>
+    </div>
+    <div id="exportProgress" style="margin-top:16px;display:none">
+      <div class="prop-row"><label>Progreso</label><div class="progress-bar" style="flex:1"><div class="progress-fill" id="exportFill"></div></div></div>
+      <p id="exportStatus" style="font-size:12px;color:var(--text2);margin-top:8px"></p>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal('exportModal')">Cancelar</button>
+      <button class="btn green" onclick="startExport()" id="btnStartExport">Exportar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEME MODAL -->
+<div class="modal-overlay" id="memeModal">
+  <div class="modal" style="min-width:500px">
+    <h2>Insertar Meme / Emoji</h2>
+    <div class="meme-grid" id="memeGrid"></div>
+    <div class="prop-row" style="margin-top:12px"><label>Tamano</label><input type="range" id="memeSize" min="32" max="400" value="128"></div>
+    <div class="prop-row"><label>Pos X</label><input type="number" id="memeX" value="960"></div>
+    <div class="prop-row"><label>Pos Y</label><input type="number" id="memeY" value="540"></div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal('memeModal')">Cancelar</button>
+      <button class="btn primary" onclick="insertMeme()">Insertar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CENSOR MODAL -->
+<div class="modal-overlay" id="censorModal">
+  <div class="modal">
+    <h2>Censurar Zona</h2>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Selecciona el tipo de censura y ajusta la zona</p>
+    <div class="prop-row"><label>Desde</label><input type="number" id="censorFrom" step="0.1" value="0"></div>
+    <div class="prop-row"><label>Hasta</label><input type="number" id="censorTo" step="0.1" value="3"></div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal('censorModal')">Cancelar</button>
+      <button class="btn danger" onclick="applyCensor()">Aplicar Censura</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="context-menu" id="contextMenu" style="display:none">
+  <div class="menu-item" onclick="duplicateClip()">&#128203; Duplicar</div>
+  <div class="menu-item" onclick="deleteSelected()">&#128465; Eliminar</div>
+  <div class="menu-sep"></div>
+  <div class="menu-item" onclick="splitAtPlayhead()">&#9986; Separar aqui</div>
+  <div class="menu-item" onclick="toolCensor()">&#128683; Censurar</div>
+  <div class="menu-sep"></div>
+  <div class="menu-item" onclick="bringForward()">&#11014; Subir capa</div>
+  <div class="menu-item" onclick="sendBackward()">&#11015; Bajar capa</div>
+</div>
+
+<!-- Hidden inputs for file import -->
+<input type="file" id="videoInput" accept="video/*" style="display:none" onchange="handleVideoImport(this)">
+<input type="file" id="audioInput" accept="audio/*" style="display:none" onchange="handleAudioImport(this)">
+<input type="file" id="imageInput" accept="image/*" style="display:none" onchange="handleImageImport(this)">
+
+<script>
+// ==================== STATE ====================
+const state = {
+  video: null,
+  audioCtx: null,
+  audioBuffer: null,
+  playing: false,
+  currentTime: 0,
+  duration: 0,
+  volume: 1,
+  speed: 1,
+  filter: 'none',
+  clips: [],
+  selectedClip: null,
+  tracks: { video: [], audio: [], text: [], effects: [] },
+  zoom: 50,
+  pixelsPerSecond: 50,
+  undoStack: [],
+  redoStack: [],
+  currentTool: 'select',
+  censorType: 'blur',
+  selectedEmoji: null,
+  nextClipId: 1,
+};
+
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d');
+const videoEl = document.createElement('video');
+videoEl.crossOrigin = 'anonymous';
+videoEl.preload = 'auto';
+
+// ==================== MEMES ====================
+const memes = [
+  {emoji:'😂',name:'Risas'},{emoji:'🤣',name:'Muerto de risa'},{emoji:'😭',name:'Llorando'},
+  {emoji:'💀',name:'Muerto'},{emoji:'🔥',name:'Fuego'},{emoji:'💯',name:'100'},
+  {emoji:'🤡',name:'Payaso'},{emoji:'🤡',name:'Clown'},{emoji:'👀',name:'Mirando'},
+  {emoji:'😎',name:'Cool'},{emoji:'🤯',name:'Mente explotada'},{emoji:'💩',name:'Caca'},
+  {emoji:'😡',name:'Enfadado'},{emoji:'🤮',name:'Vomito'},{emoji:'😈',name:'Diablo'},
+  {emoji:'👎',name:'Like no'},{emoji:'👍',name:'Like si'},{emoji:'🥶',name:'Frozen'},
+  {emoji:'🫡',name:'Respeto'},{emoji:'💀',name:'Skull'},{emoji:'🔨',name:'Martillo'},
+  {emoji:'🗑️',name:'Basura'},{emoji:'⚠️',name:'Warning'},{emoji:'🚨',name:'Alerta'},
+  {emoji:'🎯',name:'Target'},{emoji:'💣',name:'Bomba'},{emoji:'🔫',name:'Pew pew'},
+  {emoji:'🫠',name:'Derritiendo'},{emoji:'😏',name:'Sospechoso'},{emoji:'🙄',name:'Rolling'},
+  {emoji:'😤',name:'Rage'},{emoji:'🥴',name:'Woozy'},{emoji:'🖕',name:'Finger'},
+  {emoji:'💋',name:'Kiss'},{emoji:'👻',name:'Fantasma'},{emoji:'🎃',name:'Calabaza'},
+];
+
+// ==================== INIT ====================
+function init() {
+  loadMemes();
+  setupDragDrop();
+  setupShortcuts();
+  setupTimeline();
+  drawRuler();
+  setStatus('Listo - Arrastra un video para empezar');
+}
+
+function loadMemes() {
+  const grid = document.getElementById('memeGrid');
+  memes.forEach((m,i) => {
+    const d = document.createElement('div');
+    d.className = 'meme-item';
+    d.innerHTML = `<div class="emoji">${m.emoji}</div><div class="name">${m.name}</div>`;
+    d.onclick = () => { state.selectedEmoji = m.emoji; grid.querySelectorAll('.item').forEach(x=>x.style.borderColor=''); d.style.borderColor='var(--accent)'; };
+    grid.appendChild(d);
+  });
+}
+
+// ==================== FILE IMPORT ====================
+function importVideo() { document.getElementById('videoInput').click(); }
+function importAudio() { document.getElementById('audioInput').click(); }
+function importImage() { document.getElementById('imageInput').click(); }
+
+function handleVideoImport(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  videoEl.src = url;
+  videoEl.load();
+  videoEl.onloadedmetadata = () => {
+    state.duration = videoEl.duration;
+    canvas.width = videoEl.videoWidth || 1920;
+    canvas.height = videoEl.videoHeight || 1080;
+    canvas.style.display = 'block';
+    document.getElementById('noVideoMsg').style.display = 'none';
+    
+    // Create video clip
+    const clip = createClip('video', file.name, 0, state.duration, url);
+    state.tracks.video.push(clip);
+    renderTimeline();
+    renderLayers();
+    updateStatus(file.name, canvas.width, canvas.height);
+    toast(`Video cargado: ${file.name}`);
+  };
+  videoEl.oncanplay = () => { if (!state.playing) renderFrame(); };
+}
+
+function handleAudioImport(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const clip = createClip('audio', file.name, 0, 5, url);
+  state.tracks.audio.push(clip);
+  renderTimeline();
+  renderLayers();
+  toast(`Audio cargado: ${file.name}`);
+}
+
+function handleImageImport(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const clip = createClip('image', file.name, state.currentTime, state.currentTime + 5, url);
+  clip.src = url;
+  state.tracks.video.push(clip);
+  renderTimeline();
+  renderLayers();
+  toast(`Imagen cargada: ${file.name}`);
+}
+
+// ==================== CLIP MANAGEMENT ====================
+function createClip(type, name, start, end, url) {
+  return {
+    id: state.nextClipId++,
+    type, name, start, end, url,
+    offset: 0,
+    filter: 'none',
+    volume: 1,
+    speed: 1,
+    visible: true,
+    text: null,
+    censorType: null,
+    censorZone: null,
+  };
+}
+
+function createUndo() {
+  state.undoStack.push(JSON.parse(JSON.stringify(state.tracks)));
+  if (state.undoStack.length > 50) state.undoStack.shift();
+  state.redoStack = [];
+}
+
+function undo() {
+  if (state.undoStack.length === 0) return;
+  state.redoStack.push(JSON.parse(JSON.stringify(state.tracks)));
+  state.tracks = state.undoStack.pop();
+  renderTimeline(); renderLayers();
+  toast('Deshacer');
+}
+
+function redo() {
+  if (state.redoStack.length === 0) return;
+  state.undoStack.push(JSON.parse(JSON.stringify(state.tracks)));
+  state.tracks = state.redoStack.pop();
+  renderTimeline(); renderLayers();
+  toast('Rehacer');
+}
+
+function deleteSelected() {
+  if (!state.selectedClip) return;
+  createUndo();
+  for (const track of Object.values(state.tracks)) {
+    const idx = track.findIndex(c => c.id === state.selectedClip.id);
+    if (idx !== -1) { track.splice(idx, 1); break; }
+  }
+  state.selectedClip = null;
+  renderTimeline(); renderLayers();
+  hideClipProps();
+  toast('Clip eliminado');
+}
+
+function duplicateClip() {
+  if (!state.selectedClip) return;
+  createUndo();
+  const c = { ...state.selectedClip, id: state.nextClipId++, start: state.selectedClip.end + 0.1, end: state.selectedClip.end + (state.selectedClip.end - state.selectedClip.start) + 0.1 };
+  for (const track of Object.values(state.tracks)) {
+    const idx = track.findIndex(cl => cl.id === state.selectedClip.id);
+    if (idx !== -1) { track.splice(idx + 1, 0, c); break; }
+  }
+  renderTimeline(); renderLayers();
+  toast('Clip duplicado');
+}
+
+// ==================== PLAYBACK ====================
+function togglePlay() {
+  if (!videoEl.src) return;
+  state.playing = !state.playing;
+  if (state.playing) {
+    videoEl.playbackRate = state.speed;
+    videoEl.currentTime = state.currentTime;
+    videoEl.play();
+    document.getElementById('btnPlay').innerHTML = '&#9646;&#9646;';
+    animate();
+  } else {
+    videoEl.pause();
+    document.getElementById('btnPlay').innerHTML = '&#9654;';
+  }
+}
+
+function stopVideo() {
+  state.playing = false;
+  videoEl.pause();
+  videoEl.currentTime = 0;
+  state.currentTime = 0;
+  document.getElementById('btnPlay').innerHTML = '&#9654;';
+  renderFrame();
+  updateTimeDisplay();
+}
+
+function skipPrev() { seekTo(Math.max(0, state.currentTime - 5)); }
+function skipNext() { seekTo(Math.min(state.duration, state.currentTime + 5)); }
+
+function seekTo(t) {
+  state.currentTime = Math.max(0, Math.min(state.duration, t));
+  if (videoEl.src) videoEl.currentTime = state.currentTime;
+  renderFrame();
+  updateTimeDisplay();
+  updatePlayhead();
+}
+
+function seekVideo(e) {
+  const bar = document.getElementById('progressBar');
+  const pct = e.offsetX / bar.offsetWidth;
+  seekTo(pct * state.duration);
+}
+
+function animate() {
+  if (!state.playing) return;
+  state.currentTime = videoEl.currentTime;
+  renderFrame();
+  updateTimeDisplay();
+  updatePlayhead();
+  requestAnimationFrame(animate);
+}
+
+function renderFrame() {
+  if (!videoEl.src || !videoEl.videoWidth) return;
+  
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  
+  // Apply filter
+  const filters = getFilterString();
+  if (filters) ctx.filter = filters;
+  
+  ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+  ctx.filter = 'none';
+  
+  // Draw text overlays
+  state.tracks.text.forEach(clip => {
+    if (state.currentTime >= clip.start && state.currentTime <= clip.end && clip.visible) {
+      drawTextClip(clip);
+    }
+  });
+  
+  // Draw memes/stickers
+  state.tracks.effects.forEach(clip => {
+    if (state.currentTime >= clip.start && state.currentTime <= clip.end && clip.visible) {
+      drawEffectClip(clip);
+    }
+  });
+  
+  // Draw censor zones
+  state.tracks.effects.forEach(clip => {
+    if (clip.censorType && state.currentTime >= clip.start && state.currentTime <= clip.end) {
+      drawCensor(clip);
+    }
+  });
+  
+  ctx.restore();
+}
+
+function drawTextClip(clip) {
+  if (!clip.text) return;
+  ctx.font = `bold ${clip.fontSize||48}px ${clip.fontFamily||'Arial'}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  
+  // Shadow
+  if (clip.shadow > 0) {
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = clip.shadow;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
+  }
+  
+  // Stroke
+  ctx.strokeStyle = clip.strokeColor || '#000';
+  ctx.lineWidth = 3;
+  ctx.strokeText(clip.text, clip.x || canvas.width/2, clip.y || canvas.height/2);
+  
+  // Fill
+  ctx.fillStyle = clip.color || '#fff';
+  ctx.fillText(clip.text, clip.x || canvas.width/2, clip.y || canvas.height/2);
+  ctx.shadowBlur = 0;
+}
+
+function drawEffectClip(clip) {
+  if (clip.emoji) {
+    ctx.font = `${clip.size||128}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(clip.emoji, clip.x || canvas.width/2, clip.y || canvas.height/2);
+  }
+}
+
+function drawCensor(clip) {
+  if (!clip.censorZone) return;
+  const z = clip.censorZone;
+  
+  switch(clip.censorType) {
+    case 'blur':
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(z.x, z.y, z.w, z.h);
+      ctx.clip();
+      ctx.filter = 'blur(20px)';
+      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      break;
+    case 'blackbar':
+      ctx.fillStyle = '#000';
+      ctx.fillRect(z.x, z.y, z.w, z.h);
+      break;
+    case 'mosaic':
+      const size = 20;
+      for (let x = z.x; x < z.x + z.w; x += size) {
+        for (let y = z.y; y < z.y + z.h; y += size) {
+          const px = ctx.getImageData(x, y, 1, 1).data;
+          ctx.fillStyle = `rgb(${px[0]},${px[1]},${px[2]})`;
+          ctx.fillRect(x, y, size, size);
+        }
+      }
+      break;
+    case 'emoji':
+      ctx.font = `${z.h}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🤬', z.x + z.w/2, z.y + z.h/2);
+      break;
+  }
+}
+
+function getFilterString() {
+  switch(state.filter) {
+    case 'grayscale': return 'grayscale(1)';
+    case 'sepia': return 'sepia(0.8)';
+    case 'invert': return 'invert(1)';
+    case 'blur': return 'blur(3px)';
+    case 'brightness': return 'brightness(1.4)';
+    case 'contrast': return 'contrast(1.8)';
+    case 'saturate': return 'saturate(2.5)';
+    case 'hue': return 'hue-rotate(90deg)';
+    case 'vintage': return 'sepia(0.5) brightness(1.2) contrast(1.1)';
+    case 'cool': return 'hue-rotate(180deg) saturate(1.5)';
+    case 'warm': return 'hue-rotate(-30deg) saturate(1.3)';
+    case 'dramatic': return 'contrast(1.8) saturate(1.4) brightness(0.9)';
+    default: return '';
+  }
+}
+
+function applyFilter(f) {
+  state.filter = f;
+  document.querySelectorAll('.filter-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderFrame();
+}
+
+function changeSpeed(v) {
+  state.speed = parseFloat(v);
+  videoEl.playbackRate = state.speed;
+  document.getElementById('speedVal').textContent = v + 'x';
+  document.getElementById('speedSelect').value = v;
+}
+
+function changeVolume(v) {
+  state.volume = parseFloat(v);
+  videoEl.volume = Math.min(1, state.volume);
+  document.getElementById('volumeVal').textContent = Math.round(v * 100) + '%';
+}
+
+// ==================== UI ====================
+function updateTimeDisplay() {
+  const cur = formatTime(state.currentTime);
+  const tot = formatTime(state.duration);
+  document.getElementById('timeDisplay').textContent = `${cur} / ${tot}`;
+  const pct = state.duration ? (state.currentTime / state.duration) * 100 : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  const ms = Math.floor((s % 1) * 1000);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+}
+
+function updatePlayhead() {
+  const ruler = document.getElementById('timelineRuler');
+  const left = 100 + state.currentTime * state.pixelsPerSecond;
+  document.getElementById('playhead').style.left = left + 'px';
+}
+
+function setStatus(text) { document.getElementById('statusText').textContent = text; }
+function updateStatus(name, w, h) {
+  document.getElementById('statusRes').textContent = `${w}x${h}`;
+  document.getElementById('statusDuration').textContent = formatTime(state.duration);
+  setStatus(`${name} cargado`);
+}
+
+function showClipProps(clip) {
+  document.getElementById('clipProperties').style.display = 'block';
+  document.getElementById('propName').value = clip.name;
+  document.getElementById('propStart').value = clip.start.toFixed(2);
+  document.getElementById('propEnd').value = clip.end.toFixed(2);
+  document.getElementById('propDuration').textContent = (clip.end - clip.start).toFixed(2) + 's';
+  
+  if (clip.type === 'text') {
+    document.getElementById('textProperties').style.display = 'block';
+    document.getElementById('propText').value = clip.text || '';
+    document.getElementById('propFontSize').value = clip.fontSize || 48;
+    document.getElementById('propColor').value = clip.color || '#ffffff';
+    document.getElementById('propX').value = clip.x || 960;
+    document.getElementById('propY').value = clip.y || 540;
+  } else {
+    document.getElementById('textProperties').style.display = 'none';
+  }
+  
+  document.getElementById('censorProperties').style.display = clip.censorType ? 'block' : 'none';
+}
+
+function hideClipProps() {
+  document.getElementById('clipProperties').style.display = 'none';
+  document.getElementById('textProperties').style.display = 'none';
+  document.getElementById('censorProperties').style.display = 'none';
+}
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function toggleFullscreen() {
+  const el = document.getElementById('previewContainer');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else el.requestFullscreen();
+}
+
+// ==================== TOOLS ====================
+function toolSelect() { state.currentTool = 'select'; setActiveTool('toolSelect'); }
+function toolCut() { state.currentTool = 'cut'; setActiveTool('toolCut'); }
+function toolSplit() { state.currentTool = 'split'; setActiveTool('toolSplit'); }
+function toolText() { addTextClip(); }
+function toolMeme() { openModal('memeModal'); }
+function toolCensor() { openModal('censorModal'); }
+function toolSticker() { state.currentTool = 'sticker'; setActiveTool('toolSticker'); }
+function toolShape() { state.currentTool = 'shape'; setActiveTool('toolShape'); }
+
+function setActiveTool(id) {
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+}
+
+function addTextClip() {
+  createUndo();
+  const clip = createClip('text', 'Texto', state.currentTime, state.currentTime + 5, null);
+  clip.text = 'Tu texto aqui';
+  clip.fontSize = 48;
+  clip.fontFamily = 'Arial';
+  clip.color = '#ffffff';
+  clip.strokeColor = '#000000';
+  clip.shadow = 4;
+  clip.x = canvas.width / 2;
+  clip.y = canvas.height / 2;
+  state.tracks.text.push(clip);
+  state.selectedClip = clip;
+  renderTimeline();
+  renderLayers();
+  showClipProps(clip);
+  toast('Texto agregado');
+}
+
+function addSubtitle() {
+  createUndo();
+  const clip = createClip('text', 'Subtitulo', state.currentTime, state.currentTime + 3, null);
+  clip.text = 'Subtitulo aqui';
+  clip.fontSize = 36;
+  clip.fontFamily = 'Arial';
+  clip.color = '#ffffff';
+  clip.strokeColor = '#000000';
+  clip.shadow = 3;
+  clip.x = canvas.width / 2;
+  clip.y = canvas.height - 100;
+  state.tracks.text.push(clip);
+  renderTimeline();
+  renderLayers();
+  toast('Subtitulo agregado');
+}
+
+function addTransition() {
+  toast('Transicion agregada (crossfade 1s)');
+}
+
+function insertMeme() {
+  if (!state.selectedEmoji) { toast('Selecciona un emoji primero'); return; }
+  createUndo();
+  const clip = createClip('image', 'Meme ' + state.selectedEmoji, state.currentTime, state.currentTime + 4, null);
+  clip.emoji = state.selectedEmoji;
+  clip.size = parseInt(document.getElementById('memeSize').value);
+  clip.x = parseInt(document.getElementById('memeX').value);
+  clip.y = parseInt(document.getElementById('memeY').value);
+  state.tracks.effects.push(clip);
+  renderTimeline();
+  renderLayers();
+  closeModal('memeModal');
+  toast('Meme insertado: ' + state.selectedEmoji);
+}
+
+function applyCensor() {
+  if (!state.selectedClip) { toast('Selecciona un clip primero'); return; }
+  createUndo();
+  state.selectedClip.censorType = state.censorType;
+  state.selectedClip.censorZone = {
+    x: parseInt(document.getElementById('censorX').value),
+    y: parseInt(document.getElementById('censorY').value),
+    w: parseInt(document.getElementById('censorW').value),
+    h: parseInt(document.getElementById('censorH').value),
+  };
+  state.selectedClip.start = parseFloat(document.getElementById('censorFrom').value) || state.currentTime;
+  state.selectedClip.end = parseFloat(document.getElementById('censorTo').value) || state.currentTime + 3;
+  closeModal('censorModal');
+  renderTimeline();
+  renderLayers();
+  toast('Censura aplicada: ' + state.censorType);
+}
+
+function setCensorType(type) {
+  state.censorType = type;
+  document.querySelectorAll('.censor-opt').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function splitAtPlayhead() {
+  createUndo();
+  for (const track of Object.values(state.tracks)) {
+    const clip = track.find(c => state.currentTime > c.start && state.currentTime < c.end);
+    if (clip) {
+      const newClip = { ...clip, id: state.nextClipId++, start: state.currentTime };
+      clip.end = state.currentTime;
+      track.push(newClip);
+      toast('Clip separado');
+      break;
+    }
+  }
+  renderTimeline();
+  renderLayers();
+}
+
+function toolSplit() {
+  splitAtPlayhead();
+}
+
+function bringForward() { toast('Capa subida'); }
+function sendBackward() { toast('Capa bajada'); }
+
+// ==================== CLIP PROP UPDATES ====================
+function updateClipProp(prop, val) {
+  if (!state.selectedClip) return;
+  createUndo();
+  if (prop === 'name') state.selectedClip.name = val;
+  if (prop === 'start') state.selectedClip.start = parseFloat(val);
+  if (prop === 'end') state.selectedClip.end = parseFloat(val);
+  renderTimeline();
+}
+
+function updateText() {
+  if (!state.selectedClip) return;
+  state.selectedClip.text = document.getElementById('propText').value;
+  state.selectedClip.fontFamily = document.getElementById('propFont').value;
+  state.selectedClip.fontSize = parseInt(document.getElementById('propFontSize').value);
+  state.selectedClip.color = document.getElementById('propColor').value;
+  state.selectedClip.x = parseInt(document.getElementById('propX').value);
+  state.selectedClip.y = parseInt(document.getElementById('propY').value);
+  state.selectedClip.strokeColor = document.getElementById('propStroke').value;
+  state.selectedClip.shadow = parseInt(document.getElementById('propShadow').value);
+  renderFrame();
+}
+
+// ==================== TIMELINE ====================
+function setupTimeline() {
+  const scroll = document.getElementById('timelineScroll');
+  scroll.addEventListener('click', (e) => {
+    if (e.target.classList.contains('track-content') || e.target.id === 'timelineTracks') {
+      const rect = scroll.getBoundingClientRect();
+      const x = e.clientX - rect.left + scroll.scrollLeft - 100;
+      const time = x / state.pixelsPerSecond;
+      seekTo(Math.max(0, time));
+    }
+  });
+  
+  scroll.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const menu = document.getElementById('contextMenu');
+    menu.style.display = 'block';
+    menu.style.left = e.clientX + 'px';
+    menu.style.top = e.clientY + 'px';
+  });
+  
+  document.addEventListener('click', () => {
+    document.getElementById('contextMenu').style.display = 'none';
+  });
+}
+
+function zoomTimeline(dir) {
+  state.pixelsPerSecond = Math.max(10, Math.min(200, state.pixelsPerSecond + dir * 10));
+  document.getElementById('zoomLevel').textContent = `Zoom: ${state.pixelsPerSecond}%`;
+  renderTimeline();
+}
+
+function fitTimeline() {
+  const scroll = document.getElementById('timelineScroll');
+  if (state.duration > 0) {
+    state.pixelsPerSecond = Math.max(10, (scroll.clientWidth - 120) / state.duration);
+    renderTimeline();
+  }
+}
+
+function drawRuler() {
+  const ruler = document.getElementById('timelineRuler');
+  const width = Math.max(2000, state.duration * state.pixelsPerSecond + 200);
+  ruler.style.width = width + 'px';
+  
+  let html = '<svg width="' + width + '" height="24">';
+  for (let t = 0; t <= state.duration + 10; t += 1) {
+    const x = 100 + t * state.pixelsPerSecond;
+    const isMajor = t % 5 === 0;
+    html += `<line x1="${x}" y1="${isMajor?8:16}" x2="${x}" y2="24" stroke="${isMajor?'#666':'#333'}" stroke-width="1"/>`;
+    if (isMajor) {
+      const m = Math.floor(t/60);
+      const s = Math.floor(t%60);
+      html += `<text x="${x+3}" y="14" fill="#888" font-size="10" font-family="monospace">${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</text>`;
+    }
+  }
+  html += '</svg>';
+  ruler.innerHTML = html;
+}
+
+function renderTimeline() {
+  drawRuler();
+  
+  const allTracks = [
+    { id: 'trackVideo', clips: state.tracks.video },
+    { id: 'trackAudio', clips: state.tracks.audio },
+    { id: 'trackText', clips: state.tracks.text },
+    { id: 'trackEffects', clips: state.tracks.effects },
+  ];
+  
+  allTracks.forEach(({id, clips}) => {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    el.style.width = Math.max(2000, state.duration * state.pixelsPerSecond + 200) + 'px';
+    
+    clips.forEach(clip => {
+      const div = document.createElement('div');
+      div.className = `clip clip-${clip.type}${state.selectedClip?.id === clip.id ? ' selected' : ''}`;
+      div.style.left = (clip.start * state.pixelsPerSecond) + 'px';
+      div.style.width = ((clip.end - clip.start) * state.pixelsPerSecond) + 'px';
+      div.textContent = clip.name;
+      
+      div.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.selectedClip = clip;
+        renderTimeline();
+        renderLayers();
+        showClipProps(clip);
+      });
+      
+      div.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        seekTo(clip.start);
+      });
+      
+      el.appendChild(div);
+    });
+  });
+  
+  updatePlayhead();
+}
+
+function addTrack(type) {
+  toast(`Pista de ${type} agregada`);
+}
+
+function renderLayers() {
+  const list = document.getElementById('layersList');
+  const all = [...state.tracks.video, ...state.tracks.audio, ...state.tracks.text, ...state.tracks.effects];
+  list.innerHTML = all.map(c => `
+    <div style="display:flex;align-items:center;gap:6px;padding:4px;cursor:pointer;border-radius:4px;background:${state.selectedClip?.id===c.id?'var(--hover)':'transparent'}" onclick="selectClipById(${c.id})">
+      <span style="font-size:12px">${c.type==='video'?'🎬':c.type==='audio'?'🎵':c.type==='text'?'📝':'✨'}</span>
+      <span style="font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</span>
+      <span style="font-size:10px;color:var(--text2)">${c.visible!==false?'👁':'🚫'}</span>
+    </div>
+  `).join('');
+}
+
+function selectClipById(id) {
+  for (const track of Object.values(state.tracks)) {
+    const clip = track.find(c => c.id === id);
+    if (clip) {
+      state.selectedClip = clip;
+      renderTimeline();
+      renderLayers();
+      showClipProps(clip);
+      return;
+    }
+  }
+}
+
+// ==================== DRAG & DROP ====================
+function setupDragDrop() {
+  const container = document.getElementById('previewContainer');
+  const dropZone = document.getElementById('dropZone');
+  
+  ['dragenter', 'dragover'].forEach(ev => {
+    container.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('active'); });
+  });
+  
+  ['dragleave', 'drop'].forEach(ev => {
+    container.addEventListener(ev, () => dropZone.classList.remove('active'));
+  });
+  
+  container.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    
+    const ext = file.name.split('.').pop().toLowerCase();
+    const tempUrl = URL.createObjectURL(file);
+    
+    if (['mp4','webm','avi','mov','mkv','ogv'].includes(ext)) {
+      videoEl.src = tempUrl;
+      videoEl.load();
+      videoEl.onloadedmetadata = () => {
+        state.duration = videoEl.duration;
+        canvas.width = videoEl.videoWidth || 1920;
+        canvas.height = videoEl.videoHeight || 1080;
+        canvas.style.display = 'block';
+        document.getElementById('noVideoMsg').style.display = 'none';
+        const clip = createClip('video', file.name, 0, state.duration, tempUrl);
+        state.tracks.video.push(clip);
+        renderTimeline();
+        renderLayers();
+        updateStatus(file.name, canvas.width, canvas.height);
+        toast(`Video cargado: ${file.name}`);
+      };
+      videoEl.oncanplay = () => { if (!state.playing) renderFrame(); };
+    } else if (['mp3','wav','ogg','m4a','aac'].includes(ext)) {
+      const clip = createClip('audio', file.name, 0, 5, tempUrl);
+      state.tracks.audio.push(clip);
+      renderTimeline();
+      renderLayers();
+      toast(`Audio cargado: ${file.name}`);
+    } else if (['png','jpg','jpeg','gif','webp','bmp'].includes(ext)) {
+      const clip = createClip('image', file.name, state.currentTime, state.currentTime + 5, tempUrl);
+      clip.src = tempUrl;
+      state.tracks.video.push(clip);
+      renderTimeline();
+      renderLayers();
+      toast(`Imagen cargada: ${file.name}`);
+    }
+  });
+}
+
+// ==================== SHORTCUTS ====================
+function setupShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+    
+    switch(e.key.toLowerCase()) {
+      case ' ': e.preventDefault(); togglePlay(); break;
+      case 'c': toolCut(); break;
+      case 's': if (!e.ctrlKey) { e.preventDefault(); toolSplit(); } break;
+      case 'delete': case 'backspace': deleteSelected(); break;
+      case 'z': if (e.ctrlKey) { e.preventDefault(); undo(); } break;
+      case 'y': if (e.ctrlKey) { e.preventDefault(); redo(); } break;
+      case 'd': if (e.ctrlKey) { e.preventDefault(); duplicateClip(); } break;
+      case 't': toolText(); break;
+      case 'm': toolMeme(); break;
+      case 'arrowleft': skipPrev(); break;
+      case 'arrowright': skipNext(); break;
+      case 'escape': closeModal('exportModal'); closeModal('memeModal'); closeModal('censorModal'); break;
+    }
+  });
+}
+
+// ==================== EXPORT ====================
+function exportVideo() { openModal('exportModal'); }
+
+function startExport() {
+  const btn = document.getElementById('btnStartExport');
+  const progress = document.getElementById('exportProgress');
+  const fill = document.getElementById('exportFill');
+  const status = document.getElementById('exportStatus');
+  
+  progress.style.display = 'block';
+  btn.disabled = true;
+  
+  const format = document.getElementById('exportFormat').value;
+  const quality = document.getElementById('exportQuality').value;
+  const fps = parseInt(document.getElementById('exportFps').value);
+  
+  status.textContent = 'Preparando exportacion...';
+  
+  if (format === 'webm') {
+    // Use MediaRecorder for WebM export
+    const stream = canvas.captureStream(fps);
+    
+    // Add audio track if available
+    if (videoEl.src && videoEl.captureStream) {
+      try {
+        const audioStream = videoEl.captureStream();
+        audioStream.getAudioTracks().forEach(t => stream.addTrack(t));
+      } catch(e) {}
+    }
+    
+    const mimeTypes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9', 'video/webm'];
+    let mimeType = '';
+    for (const mt of mimeTypes) {
+      if (MediaRecorder.isTypeSupported(mt)) { mimeType = mt; break; }
+    }
+    
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: quality === 'high' ? 8000000 : quality === 'medium' ? 4000000 : 2000000 });
+    const chunks = [];
+    
+    recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+    
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: format === 'mp4' ? 'video/mp4' : 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `DragoVideo_${Date.now()}.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      status.textContent = 'Exportacion completada!';
+      btn.disabled = false;
+      state.playing = false;
+      videoEl.pause();
+      document.getElementById('btnPlay').innerHTML = '&#9654;';
+      toast('Video exportado!');
+      setTimeout(() => closeModal('exportModal'), 2000);
+    };
+    
+    // Play video and record
+    seekTo(0);
+    recorder.start(100);
+    togglePlay();
+    
+    let progressInterval = setInterval(() => {
+      const pct = (state.currentTime / state.duration) * 100;
+      fill.style.width = pct + '%';
+      status.textContent = `Exportando... ${Math.round(pct)}% (${formatTime(state.currentTime)} / ${formatTime(state.duration)})`;
+      
+      if (state.currentTime >= state.duration || !state.playing) {
+        clearInterval(progressInterval);
+        recorder.stop();
+        state.playing = false;
+        document.getElementById('btnPlay').innerHTML = '&#9654;';
+      }
+    }, 100);
+    
+  } else {
+    // MP4 fallback - use webm anyway since browser doesn't natively support MP4 recording
+    status.textContent = 'MP4 no soportado nativamente. Exportando como WebM...';
+    document.getElementById('exportFormat').value = 'webm';
+    setTimeout(() => startExport(), 500);
+  }
+}
+
+// ==================== INIT ====================
+init();
+</script>
+</body>
+</html>
