@@ -534,8 +534,10 @@ function handleVideoImport(input) {
     // Create video clip
     const clip = createClip('video', file.name, 0, state.duration, url);
     state.tracks.video.push(clip);
+    state.selectedClip = clip;
     renderTimeline();
     renderLayers();
+    showClipProps(clip);
     updateStatus(file.name, canvas.width, canvas.height);
     toast(`Video cargado: ${file.name}`);
   };
@@ -548,8 +550,10 @@ function handleAudioImport(input) {
   const url = URL.createObjectURL(file);
   const clip = createClip('audio', file.name, 0, 5, url);
   state.tracks.audio.push(clip);
+  state.selectedClip = clip;
   renderTimeline();
   renderLayers();
+  showClipProps(clip);
   toast(`Audio cargado: ${file.name}`);
 }
 
@@ -560,8 +564,10 @@ function handleImageImport(input) {
   const clip = createClip('image', file.name, state.currentTime, state.currentTime + 5, url);
   clip.src = url;
   state.tracks.video.push(clip);
+  state.selectedClip = clip;
   renderTimeline();
   renderLayers();
+  showClipProps(clip);
   toast(`Imagen cargada: ${file.name}`);
 }
 
@@ -604,16 +610,17 @@ function redo() {
 }
 
 function deleteSelected() {
-  if (!state.selectedClip) return;
+  if (!state.selectedClip) { toast('Selecciona un clip primero (haz clic en el)'); return; }
   createUndo();
+  let found = false;
   for (const track of Object.values(state.tracks)) {
     const idx = track.findIndex(c => c.id === state.selectedClip.id);
-    if (idx !== -1) { track.splice(idx, 1); break; }
+    if (idx !== -1) { track.splice(idx, 1); found = true; break; }
   }
   state.selectedClip = null;
   renderTimeline(); renderLayers();
   hideClipProps();
-  toast('Clip eliminado');
+  toast(found ? 'Clip eliminado' : 'No se encontro el clip');
 }
 
 function duplicateClip() {
@@ -1247,7 +1254,13 @@ function setupShortcuts() {
 }
 
 // ==================== EXPORT ====================
-function exportVideo() { openModal('exportModal'); }
+function exportVideo() {
+  if (!videoEl.src && state.tracks.video.length === 0 && state.tracks.text.length === 0 && state.tracks.effects.length === 0) {
+    toast('No hay nada que exportar. Importa un video primero.');
+    return;
+  }
+  openModal('exportModal');
+}
 
 function startExport() {
   const btn = document.getElementById('btnStartExport');
@@ -1264,71 +1277,157 @@ function startExport() {
   
   status.textContent = 'Preparando exportacion...';
   
-  if (format === 'webm') {
-    // Use MediaRecorder for WebM export
-    const stream = canvas.captureStream(fps);
-    
-    // Add audio track if available
-    if (videoEl.src && videoEl.captureStream) {
-      try {
+  const finalFormat = format === 'mp4' ? 'webm' : format;
+  
+  let stream;
+  try {
+    stream = canvas.captureStream(fps);
+  } catch(e) {
+    status.textContent = 'Error: Tu navegador no soporta captureStream. Prueba en Chrome.';
+    btn.disabled = false;
+    toast('Error al crear stream de captura');
+    return;
+  }
+  
+  // Add audio track if available
+  if (videoEl.src) {
+    try {
+      if (videoEl.captureStream) {
         const audioStream = videoEl.captureStream();
         audioStream.getAudioTracks().forEach(t => stream.addTrack(t));
-      } catch(e) {}
-    }
-    
-    const mimeTypes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9', 'video/webm'];
-    let mimeType = '';
-    for (const mt of mimeTypes) {
-      if (MediaRecorder.isTypeSupported(mt)) { mimeType = mt; break; }
-    }
-    
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: quality === 'high' ? 8000000 : quality === 'medium' ? 4000000 : 2000000 });
-    const chunks = [];
-    
-    recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-    
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: format === 'mp4' ? 'video/mp4' : 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `DragoVideo_${Date.now()}.${format}`;
-      a.click();
-      URL.revokeObjectURL(url);
-      
-      status.textContent = 'Exportacion completada!';
+      } else if (videoEl.mozCaptureStream) {
+        const audioStream = videoEl.mozCaptureStream();
+        audioStream.getAudioTracks().forEach(t => stream.addTrack(t));
+      }
+    } catch(e) { console.warn('No se pudo capturar audio:', e); }
+  }
+  
+  const mimeTypes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9', 'video/webm'];
+  let mimeType = '';
+  for (const mt of mimeTypes) {
+    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(mt)) { mimeType = mt; break; }
+  }
+  
+  if (!mimeType) {
+    status.textContent = 'Error: Tu navegador no soporta la grabacion de video.';
+    btn.disabled = false;
+    toast('Navegador incompatible con MediaRecorder');
+    return;
+  }
+  
+  const recorder = new MediaRecorder(stream, { 
+    mimeType, 
+    videoBitsPerSecond: quality === 'high' ? 8000000 : quality === 'medium' ? 4000000 : 2000000 
+  });
+  const chunks = [];
+  
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+  
+  recorder.onerror = (e) => {
+    status.textContent = 'Error durante la exportacion: ' + (e.error?.message || 'desconocido');
+    btn.disabled = false;
+    toast('Error en la exportacion');
+    cleanupExport();
+  };
+  
+  recorder.onstop = () => {
+    if (chunks.length === 0) {
+      status.textContent = 'Error: No se grabo nada.';
       btn.disabled = false;
+      cleanupExport();
+      return;
+    }
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    document.body.appendChild(a);
+    a.style.display = 'none';
+    a.href = url;
+    a.download = `DragoVideo_${Date.now()}.webm`;
+    
+    // Give time for download to start before revoking
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    }, 5000);
+    
+    status.textContent = 'Exportacion completada! El archivo se esta descargando.';
+    btn.disabled = false;
+    cleanupExport();
+    toast('Video exportado correctamente!');
+    setTimeout(() => closeModal('exportModal'), 3000);
+  };
+  
+  function cleanupExport() {
+    if (state.playing) {
       state.playing = false;
       videoEl.pause();
       document.getElementById('btnPlay').innerHTML = '&#9654;';
-      toast('Video exportado!');
-      setTimeout(() => closeModal('exportModal'), 2000);
-    };
-    
-    // Play video and record
-    seekTo(0);
-    recorder.start(100);
-    togglePlay();
-    
-    let progressInterval = setInterval(() => {
-      const pct = (state.currentTime / state.duration) * 100;
-      fill.style.width = pct + '%';
-      status.textContent = `Exportando... ${Math.round(pct)}% (${formatTime(state.currentTime)} / ${formatTime(state.duration)})`;
-      
-      if (state.currentTime >= state.duration || !state.playing) {
-        clearInterval(progressInterval);
-        recorder.stop();
-        state.playing = false;
-        document.getElementById('btnPlay').innerHTML = '&#9654;';
-      }
-    }, 100);
-    
-  } else {
-    // MP4 fallback - use webm anyway since browser doesn't natively support MP4 recording
-    status.textContent = 'MP4 no soportado nativamente. Exportando como WebM...';
-    document.getElementById('exportFormat').value = 'webm';
-    setTimeout(() => startExport(), 500);
+    }
   }
+  
+  // Start recording and play video
+  seekTo(0);
+  
+  try {
+    recorder.start(100);
+  } catch(e) {
+    status.textContent = 'Error al iniciar grabacion: ' + e.message;
+    btn.disabled = false;
+    return;
+  }
+  
+  // If video exists, play it. Otherwise render frames manually
+  if (videoEl.src && videoEl.videoWidth) {
+    state.playing = true;
+    videoEl.playbackRate = state.speed;
+    videoEl.currentTime = 0;
+    videoEl.play().then(() => {
+      animate();
+    }).catch(e => {
+      console.warn('Error playing video:', e);
+      renderFramesManually(recorder, fill, status, fps);
+    });
+  } else {
+    renderFramesManually(recorder, fill, status, fps);
+  }
+  
+  let progressInterval = setInterval(() => {
+    const dur = state.duration || 5;
+    const pct = Math.min(100, (state.currentTime / dur) * 100);
+    fill.style.width = pct + '%';
+    status.textContent = `Exportando... ${Math.round(pct)}% (${formatTime(state.currentTime)} / ${formatTime(dur)})`;
+    
+    if (state.currentTime >= dur) {
+      clearInterval(progressInterval);
+      setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, 500);
+    }
+  }, 100);
+}
+
+function renderFramesManually(recorder, fill, status, fps) {
+  const dur = state.duration || 5;
+  const frameInterval = 1 / fps;
+  let frame = 0;
+  const totalFrames = Math.ceil(dur * fps);
+  
+  function drawNextFrame() {
+    if (frame >= totalFrames || recorder.state !== 'recording') {
+      setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, 200);
+      return;
+    }
+    state.currentTime = frame * frameInterval;
+    renderFrame();
+    frame++;
+    requestAnimationFrame(drawNextFrame);
+  }
+  
+  drawNextFrame();
 }
 
 // ==================== INIT ====================
